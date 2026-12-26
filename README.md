@@ -21,7 +21,7 @@ Scan a diagram in your Sindh Textbook Board science book. Explore it in 3D. Ask 
 8. [Environment variables](#8-environment-variables)
 9. [Backend integration](#9-backend-integration)
 10. [API reference summary](#10-api-reference-summary)
-11. [Recognition pipeline](#11-recognition-pipeline-planned)
+11. [Recognition pipeline](#11-recognition-pipeline-local-server-built-hosting-planned)
 12. [RAG tutor and quiz pipeline](#12-rag-tutor-and-quiz-pipeline-planned)
 13. [Data model](#13-data-model)
 14. [3D assets plan](#14-3d-assets-plan)
@@ -114,7 +114,7 @@ Status by feature. The old step-weight percentages (steps 0 to 9, "20% complete"
 
 | Area | Status |
 |------|--------|
-| Real diagram recognition (photo to model on a server) | PLANNED. A research notebook that tests the method is BUILT (P6, see "Recognition test notebook" in section 11); the real test on printouts is waiting for photos |
+| Real diagram recognition (photo to model on a server) | PARTLY. The research notebook (P6) and a recognition server that runs only on the laptop (P7a) are BUILT, see section 11. Still to do: login check, connecting the app, hosting, and the real test on printouts |
 | RAG tutor (Chirag) over the textbook + Gemini | PLANNED |
 | Models and audio in Supabase Storage | PLANNED (today only `heart.glb` ships inside the app) |
 | Capacitor Android APK, real camera, test on a Redmi 12C | PLANNED |
@@ -280,8 +280,8 @@ Versions in the "Frontend (BUILT)" table are read from `app/package.json` (the `
 | Layer | Tool | Version | Why chosen | Limitations |
 |-------|------|---------|-----------|-------------|
 | Android packaging | Capacitor | TBD | Wraps the React app as an APK, gives camera and file access | Camera plugin quirks, WebView speed on low-end phones |
-| Recognition and RAG server | TBD (earlier plan: FastAPI, Python) | TBD | Photo recognition and the tutor need server-side ML code. Framework and host are not decided | Free hosting may sleep or have little RAM |
-| Recognition | DINOv2-small or CLIP embeddings | TBD (choose after testing) | Match a photo to registered diagrams without training | Only registered diagrams are recognised |
+| Recognition server | FastAPI + Uvicorn, Python 3.11, PyTorch (CPU) | pinned in `backend/requirements.txt` | BUILT for the laptop only (P7a). The tutor will need server-side code too. The host is not decided | Free hosting may sleep or have little RAM |
+| Recognition | DINOv2-small and CLIP ViT-B/32 embeddings, average of both scores | fixed model versions | Match a photo to registered diagrams without training | Only registered diagrams are recognised |
 | Recognition (check) | ORB or SIFT + RANSAC (OpenCV) | TBD | Geometric proof that the photo really shows the matched diagram | Can fail on blurry or dark photos |
 | Recognition (optional) | Caption OCR | TBD | Reads "Fig 9.4" as an extra clue | OCR can misread; optional only |
 | Vector store | TBD (earlier plan: ChromaDB) | TBD | Store textbook chunks for the tutor | Needs persistence on the host |
@@ -383,14 +383,17 @@ taleem360/
 │               ├── TeacherProjector.tsx  BUILT (1C)
 │               ├── TeacherClasses.tsx      BUILT (4E) Create a class, list your classes (real sign-in only)
 │               └── TeacherClassDetail.tsx  BUILT (4E) One class: join code and enrolled students (read only)
-├── backend/                  Supabase files are BUILT (db/, functions/); the recognition and RAG server folders are reserved (PLANNED)
+├── backend/                  Supabase files (db/, functions/) and the local recognition server (app/, P7a) are BUILT; the tutor is PLANNED
 │   ├── README.md
-│   ├── app/routers/          Reserved for route modules
-│   ├── app/services/         Reserved for recognition, RAG and quiz services
+│   ├── requirements.txt      Python packages, pinned, CPU only (installed in backend/venv, not in git)
+│   ├── app/                  Recognition server (P7a): main.py, config.py (limits, addresses), errors.py, __main__.py (start)
+│   ├── app/data/             Index of the 10 figures as numbers, figure names and the locked cutoff. No pictures
+│   ├── app/routers/          health.py, recognize.py
+│   ├── app/services/         photo.py (safe reading), embedder.py (AI models), recognizer.py (scores and answer)
 │   ├── functions/            Supabase Edge Functions (step 5B): manage-student/index.ts (reset a class student's PIN, remove a student) and README.md with the deploy steps. Files to review and deploy yourself
 │   ├── db/                   Database files for Supabase: seed_models.sql puts the models and quiz questions into the database (4G); migrations/ holds SQL to review and run yourself (5A: roll numbers); audit_policies.sql is a read-only list of the row-level security policies and grants (5B); README.md says how to run them
-│   ├── scripts/              Reserved for build and evaluation scripts
-│   └── tests/                Reserved for backend tests
+│   ├── scripts/              download_models.py, build_index.py, check_screen_photos.py
+│   └── tests/                Server tests with generated pictures
 ├── research/recognition-test/  Recognition test notebook (P6). Not part of the app
 │   ├── recognition_test.ipynb  The test (saved without outputs)
 │   ├── requirements.txt      Python packages, CPU only
@@ -1091,7 +1094,7 @@ Anything starting with `VITE_` is visible to anyone who opens the app, so it mus
 | `CHROMA_PATH` | Folder where ChromaDB stores its data (only if ChromaDB is chosen) | `./chroma_db` |
 | `ALLOWED_ORIGINS` | Comma-separated list of allowed web origins for CORS | `http://localhost:5173` |
 
-The exact names of these planned variables are TBD until the recognition and RAG server is built.
+The recognition server (P7a) reads **no** `.env` file and needs no key; its settings are in `backend/app/config.py`. The names above are for later steps.
 
 ### Supabase Edge Function environment (BUILT, step 5B)
 
@@ -1124,7 +1127,7 @@ The root file lists the same placeholder names as the two tables above: the `VIT
 
 ### Switching from mock to real
 
-1. Start the backend (PLANNED).
+1. Start the backend. The recognition server is BUILT for the laptop (section 11), but **do not switch the app to it yet**: `VITE_BACKEND_URL` turns off the mock for every screen, and only `/health` and `/recognize` exist.
 2. In `app/.env` set:
 
 ```text
@@ -1173,15 +1176,15 @@ Step 1C aligned `api.ts` and the mock data with [docs/API.md](docs/API.md). **Fi
 
 ## 10. API reference summary
 
-All endpoints in this table are **PLANNED** (the recognition, tutor and content server does not exist yet). Every one is mocked in `api.ts` today, and every `api.ts` function already follows this contract. This table is **not** the Supabase part: tables, functions and the Edge Function that are already built are in [section 13](#13-data-model). Base URL `${VITE_BACKEND_URL}/api/v1`. Full details, request and response examples: **[docs/API.md](docs/API.md)**.
+`/health` and `/recognize` are **BUILT on the laptop only** (P7a, not connected to the app, no login check yet). All other endpoints in this table are **PLANNED**. Every one is mocked in `api.ts` today, and every `api.ts` function already follows this contract. This table is **not** the Supabase part: tables, functions and the Edge Function that are already built are in [section 13](#13-data-model). Base URL `${VITE_BACKEND_URL}/api/v1`. Full details, request and response examples: **[docs/API.md](docs/API.md)**.
 
 | Method | Path | Auth | Purpose | `api.ts` function | Status |
 |--------|------|------|---------|-------------------|--------|
-| GET | `/health` | none | Liveness and version | none (not needed by a screen) | PLANNED |
+| GET | `/health` | none | Liveness and version | none (not needed by a screen) | BUILT (P7a, laptop only) |
 | GET | `/me` | student or teacher | Current user, role, class level and class id | `getMe` | PLANNED |
 | GET | `/home` | student | Home screen data | `getHomeData` | PLANNED |
 | GET | `/models?subject=&classLevel=` | student or teacher | List models | `listModels` | PLANNED |
-| POST | `/recognize` | student | Photo to model id | `recognize` | PLANNED |
+| POST | `/recognize` | student (check NOT built yet) | Photo to model id | `recognize` | BUILT (P7a, laptop only) |
 | GET | `/models/{id}` | student or teacher | Model info and signed `.glb` URL | `getModel` | PLANNED |
 | GET | `/models/{id}/content` | student or teacher | Part texts (English, Urdu), audio URLs | `getContent` | PLANNED |
 | POST | `/ask` | student | AI tutor answer from the textbook | `askQuestion` | PLANNED |
@@ -1191,13 +1194,13 @@ All endpoints in this table are **PLANNED** (the recognition, tutor and content 
 | GET | `/teacher/results?classId=&modelId=` | teacher only | Class results (`classId` comes from `/teacher/classes`) | `getTeacherResults` | PLANNED |
 | none | `/teacher/projector?model=<id>` (a screen, not an endpoint) | teacher | Client-only projector view | none | PLANNED |
 
-Rate limit (planned): 30 requests per minute per user on `/recognize` and `/ask`.
+Rate limit (planned, not built): 30 requests per minute per user on `/recognize` and `/ask`.
 
 ---
 
-## 11. Recognition pipeline (PLANNED)
+## 11. Recognition pipeline (local server BUILT, hosting PLANNED)
 
-Goal: given one photo, say which registered textbook diagram it shows, or say "not found". The server pipeline is not built yet. A research notebook that compares the methods is built (see "Recognition test notebook" below).
+Goal: given one photo, say which registered textbook diagram it shows, or say "not found". A research notebook (P6) and a server that runs only on the laptop (P7a) are built, see below. The numbered list is the full target design; the server does steps 2, 3 (it uses the single best match), 5 (without the geometric check) and 7. Steps 4 and 6 are not built.
 
 1. **Reference images.** For each diagram we keep one or more clean reference images in `content/references/`, listed in the registry (see [section 13](#13-data-model)).
 2. **Embeddings.** Each reference image is turned into a vector with DINOv2-small or CLIP (we choose by testing on our own photos). The vectors are stored in an index.
@@ -1212,6 +1215,43 @@ Goal: given one photo, say which registered textbook diagram it shows, or say "n
 **Evaluation script plan:** `backend/scripts/` will get a script that runs every test photo through the pipeline and prints top-1 accuracy, top-5 accuracy, the not-found rate and a list of wrong answers, so thresholds can be tuned.
 
 **Risks:** blurry or dark photos; glare on glossy pages; photos that cut off part of the figure; diagrams that look alike across chapters; needing permission to use the textbook images; only registered diagrams can ever be recognised.
+
+### Recognition server (P7a, laptop only)
+
+`backend/app/` is a small FastAPI server that does what the notebook's **Average, version B** does: DINOv2-small and CLIP ViT-B/32, white padding to a square, no centre crop, average of the two scores, and the locked "not found" cutoff (0.7247).
+
+> **This server must NOT go online yet.** It has no login check and no rate limit, so anyone who could reach it could use it. It listens on `127.0.0.1` (this laptop) only. The login check is the next step. The app does **not** use this server yet: scanning in the app still uses the mock matcher.
+
+**Set up once** (PowerShell, Python 3.11, about 700 MB of AI models are downloaded into `backend/venv/`, no key needed):
+
+```powershell
+cd backend
+py -3.11 -m venv venv
+.\venv\Scripts\python -m pip install -r requirements.txt
+.\venv\Scripts\python scripts\download_models.py
+```
+
+**Start it** (stop with Ctrl+C):
+
+```powershell
+cd backend
+.\venv\Scripts\python -m app
+```
+
+Then open `http://127.0.0.1:8000/api/v1/health`. It should show `{"status":"ok","version":"0.1.0"}`.
+
+**Test it:** `.\venv\Scripts\python -m pytest` (generated pictures only, no textbook images; it needs the downloaded models). With the server running and the local photos present, `.\venv\Scripts\python scripts\check_screen_photos.py` compares it with the notebook (SETUP ONLY - NOT A RESULT).
+
+| Answer (`POST /api/v1/recognize`, form field `photo`) | When |
+|------|------|
+| `ok` with `modelId` | The figure is known and has a 3D model. Today only the generator |
+| `no_model` with the figure name, no `modelId` | The figure is known but has no 3D model yet. Today the other 9 figures |
+| `not_found` | The best score is below the cutoff. The server does not guess |
+
+- **Index:** `scripts/build_index.py` turns the 10 reference pictures into numbers in `backend/app/data/` (`index.npz`, `figures.json`, and an unchanged copy of `threshold.json`). No picture is stored there, so these files can be committed. Run it again only when the references change.
+- **Photos:** real JPEG or PNG only (the content is checked, not the name), at most 5 MB, 6000 px on the longest side and 25 million pixels. They stay in memory and are never saved or logged.
+- **Offline:** the running server never contacts the internet. Allowed browser addresses (CORS) are only the local Vite ones.
+- **Measured on this laptop (CPU):** start-up about 5 to 6 s, about 0.1 s per photo, 790 MB of memory in use after the check (815 MB at the peak).
 
 ### Recognition test notebook (P6)
 
@@ -1566,6 +1606,7 @@ Changes made by Muhammad Ebad Hafeez (with Claude as coding assistant). Newest f
 
 | Date | Change | Files |
 |---|---|---|
+| 2026-12-26 | P7a: recognition server (FastAPI) running only on the laptop, with an index of the 10 figures, tests and a check against the notebook. New answer `no_model` for figures without a 3D model. No login check yet, so not online; the app is unchanged and still uses the mock. | `backend/app/`, `backend/scripts/`, `backend/tests/`, `backend/requirements.txt`, `docs/API.md` |
 | 2026-12-26 | P6: the scan box now really crops the photo (box plus about 4%, full camera resolution, no stretching). If the crop cannot be worked out, the "Try again" message shows. Look, text, routes and matcher unchanged. Checked in Chrome with a fake camera; not yet on a phone. | `lib/scanCrop.ts` (new), `screens/student/Scan.tsx` |
 | 2026-11-03 | Step 4F: quiz attempts are saved (once, with Retry) and real dashboards. Student "My progress" (average, topics tagged Weak / OK / Strong, practise-first list, recent quizzes) with a Home card and a fourth tab. Teacher Overview and Student results use real class data (class average, students, weakest first, per-student breakdown, weak topics). One shared rule in `lib/insights.ts`. Real sign-in only; demo mode unchanged. | `lib/insights.ts`, `lib/attempts.ts`, `screens/student/Progress.tsx`, `screens/teacher/TeacherRealDashboard.tsx`, `styles-insights.css` (new); `Result.tsx`, `Home.tsx`, `TabBar.tsx`, `Icons.tsx`, `TeacherDashboard.tsx`, `App.tsx`, `main.tsx` |
 | 2026-11-02 | Step 4G: seed file for the database. `backend/db/seed_models.sql` inserts the 4 models and 20 quiz questions (re-runnable) into Supabase; `backend/db/README.md` explains how to run it. No app, mock-data or schema change. | `backend/db/seed_models.sql`, `backend/db/README.md` (new) |

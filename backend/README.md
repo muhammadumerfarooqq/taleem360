@@ -1,2 +1,2 @@
 # backend
-Supabase files are BUILT: `db/` (seed, migrations, audit) and `functions/` (Edge Function `manage-student`). Photo recognition and the RAG tutor (Gemini) are PLANNED; the server technology is not final (the earlier plan was FastAPI + ChromaDB), and the `app/`, `scripts/` and `tests/` folders are reserved for it.
+Supabase files are BUILT: `db/` (seed, migrations, audit) and `functions/` (Edge Function `manage-student`). The photo recognition server (`app/`, `scripts/`, `tests/`, FastAPI) is BUILT for the laptop only (P7a). **It has no login check yet, so it must NOT go online.** Start it from this folder with `.\venv\Scripts\python -m app`; setup and details are in section 11 of the [main README](../README.md). The RAG tutor (Gemini) is PLANNED.

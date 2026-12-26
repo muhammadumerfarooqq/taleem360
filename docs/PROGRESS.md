@@ -12,7 +12,10 @@ Status by feature (the old step-weight percentages are retired: the backend is n
 | Teacher Reset PIN and Remove student (Edge Function `manage-student`) | Done (5B), verified on the real project |
 | Live deploy on Vercel in real mode | Done |
 | Screens on mock data (Scan, Fetching, Viewer, Ask, Quiz content, Projector); heart `.glb` real, other 3 models stand-ins; voice-over for the generator | Built on mock/sample data |
-| Real diagram recognition; RAG tutor (Chirag); models and audio in Supabase Storage; Capacitor APK; server-side quiz marking; final diagrams (ERD, use-case, sequence, architecture, methodology) | Pending / mock |
+| Recognition test notebook (DINOv2, CLIP, average of both) | Built (P6). Sanity check 10/10, run on 15 setup photos only; the real test on printouts is waiting for photos |
+| Scan box crops the live camera photo | Built (P6), checked with a fake camera, not yet on a phone |
+| Recognition server (FastAPI) | Built (P7a), laptop only, no login check, not connected to the app |
+| Real recognition inside the app (login check, connection, hosting); RAG tutor (Chirag); models and audio in Supabase Storage; Capacitor APK; server-side quiz marking; final diagrams (ERD, use-case, sequence, architecture, methodology) | Pending / mock |
 
 1A responsive layout fix done.
 Docs-1 done (README.md and docs/API.md).
@@ -58,3 +61,6 @@ Step 5B: teacher can reset a class student's PIN or remove a student (real sign-
 2026-11-01, Live deploy: the Vercel site now runs in real mode with three public variables set as Config type (`VITE_USE_MOCK=false`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`); `VITE_BACKEND_URL` stays empty; the service-role key is never in Vercel or any `VITE_` variable; variables need a redeploy to take effect.
 2026-11-01, Live end-to-end check: a class student signed in with class code, roll and PIN, finished a quiz, the attempt was saved, and it showed on the teacher dashboard.
 2026-11-01, Docs sync: README sections 2, 3, 4, 5, 6, 8, 9, 10, 12, 13, 14, 15, 18 and 20 now describe the real stack (Supabase Postgres, Auth, Row Level Security, Edge Functions, later Storage; Vercel) instead of Firebase, Firestore and FastAPI; section 13 lists the real tables and functions; "Diagrams still to update" checklist added; known limitations and "Lessons learned" added.
+2026-12-26, P6 recognition test: `research/recognition-test/recognition_test.ipynb` compares DINOv2, CLIP and their average on the full photo (A) and the cropped figure (B). References against themselves 10/10. Run on 15 laptop-screen photos (SETUP ONLY - NOT A RESULT), which also set the "not found" cutoff. The print test is locked to "Average, version B" and waits for photos.
+2026-12-26, P6 scan box: the live camera photo is now cut to the scan box plus about 4% (`app/src/lib/scanCrop.ts`). The "Open camera" fallback is not cropped (D14).
+2026-12-26, P7a recognition server: `backend/app/` (FastAPI) answers `GET /api/v1/health` and `POST /api/v1/recognize` on 127.0.0.1 only, with the notebook's method and the locked cutoff. Only the generator returns a model; the other 9 figures return the new answer `no_model`. 40 tests pass; the 15 setup photos agree with the notebook (largest score difference 0.0000). No login check yet, so it must not go online. The app is unchanged. New limitations D18 to D22.

@@ -1,6 +1,6 @@
 # TALEEM360 API contract
 
-Status: **PLANNED**. No backend exists yet. Every endpoint below is mocked inside `app/src/api.ts` today (`VITE_USE_MOCK=true`). This file is the binding contract the backend (FastAPI) and the app must both follow. Where `api.ts` differs from this contract today, see "Known gaps" in the [README](../README.md#9-backend-integration).
+Status: **PLANNED**, except `GET /health` and `POST /recognize`, which are BUILT in the local recognition server (P7a, laptop only, no login check yet, not connected to the app). Every endpoint below is mocked inside `app/src/api.ts` today (`VITE_USE_MOCK=true`). This file is the binding contract the backend (FastAPI) and the app must both follow. Where `api.ts` differs from this contract today, see "Known gaps" in the [README](../README.md#9-backend-integration).
 
 - [Conventions](#conventions)
 - [Endpoints](#endpoints)
@@ -123,10 +123,10 @@ Request: `multipart/form-data` with one field, `photo`.
 
 | Rule | Value |
 |------|-------|
-| Format | JPEG |
+| Format | JPEG (what the app sends) or PNG. The server checks the content, not the file name |
 | Client resize | longest side 1024 px |
 | Target size | under 1 MB |
-| Hard limit | 5 MB (larger gets `413 too_large`) |
+| Hard limit | 5 MB, longest side 6000 px, 25 million pixels in total (larger gets `413 too_large`) |
 
 Response `200`, recognised:
 
@@ -147,13 +147,29 @@ Response `200`, not found (this is **not** an HTTP error):
 {
   "status": "not_found",
   "reason": "low_confidence",
-  "tip": "Hold the phone steady and fill the box"
+  "tip": "Hold the phone steady and fill the box",
+  "confidence": 0.41
 }
 ```
 
-Errors: `400 invalid_image` (not a readable JPEG), `413 too_large`, `429 rate_limited`, plus the [common errors](#errors).
+Response `200`, recognised but there is no 3D model for this figure yet (added in P7a):
 
-Notes: `matchedBy` is one of `embedding`, `embedding+geometry`, `caption` (planned values). `confidence` is 0 to 1. The not-found rule is described in the README recognition section.
+```json
+{
+  "status": "no_model",
+  "label": "Kidney structure",
+  "confidence": 0.89,
+  "matchedBy": "embedding",
+  "figure": "Fig 1.10",
+  "tip": "We know this diagram, but its 3D model is not ready yet"
+}
+```
+
+There is no `modelId` in this answer, so a wrong model can never open. A client that does not know `no_model` must treat it like `not_found` (the app already does: it opens a model only for `ok`).
+
+Errors: `400 invalid_image` (not a readable JPEG or PNG), `413 too_large`, `429 rate_limited`, plus the [common errors](#errors).
+
+Notes: `matchedBy` is one of `embedding`, `embedding+geometry`, `caption`. The server built in P7a always says `embedding`, because no geometry check is built; the other two are planned values. `confidence` is 0 to 1: it is a similarity score, not a percentage chance of being right. In a `not_found` answer it is the best score that was still too low, and the server does not say which figure it was. Not built yet: the login check (`401`) and the rate limit (`429`). The not-found rule is described in the README recognition section.
 
 ### GET /models/{id}
 
@@ -369,12 +385,12 @@ Every non-2xx response uses one format:
 
 | HTTP | `code` | When |
 |------|--------|------|
-| 400 | `invalid_image` | The uploaded photo is missing or not a readable JPEG |
+| 400 | `invalid_image` | The uploaded photo is missing or not a readable JPEG or PNG |
 | 400 | `invalid_request` | Malformed body: missing required field, unknown `questionId` or `optionId`, or a bad query value |
 | 401 | `unauthorized` | Missing, expired or invalid access token |
 | 403 | `forbidden` | Valid token but the role is not allowed (for example a student calling `/teacher/results`) |
 | 404 | `not_found` | Unknown model, quiz or route |
-| 413 | `too_large` | The photo is larger than 5 MB |
+| 413 | `too_large` | The photo is larger than 5 MB or has too many pixels |
 | 429 | `rate_limited` | Too many requests. Includes a `Retry-After` header (seconds) |
 | 500 | `server_error` | Anything unexpected. The message never contains stack traces or secrets |
 

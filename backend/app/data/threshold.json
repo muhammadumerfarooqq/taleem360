@@ -1,0 +1,18 @@
+{
+  "chosen_on": "photos_screen only (SETUP ONLY - NOT A RESULT)",
+  "rule": "fewest mistakes (known rejected + unknown accepted), middle of the widest gap; best score below the cutoff means not found",
+  "cutoffs": {
+    "DINOv2": {
+      "A": 0.2845,
+      "B": 0.6488
+    },
+    "CLIP": {
+      "A": 0.5701,
+      "B": 0.8407
+    },
+    "Average": {
+      "A": 0.4021,
+      "B": 0.7247
+    }
+  }
+}

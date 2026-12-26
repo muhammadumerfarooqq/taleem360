@@ -1,0 +1,74 @@
+{
+  "models": {
+    "DINOv2": [
+      "facebook/dinov2-small",
+      "ed25f3a31f01632728cabb09d1542f84ab7b0056"
+    ],
+    "CLIP": [
+      "openai/clip-vit-base-patch32",
+      "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268"
+    ]
+  },
+  "figures": [
+    {
+      "label": "brain_parts",
+      "title": "Parts of human brain",
+      "figure": "Fig 1.3",
+      "modelId": null
+    },
+    {
+      "label": "reflex_action",
+      "title": "Reflex action",
+      "figure": "Fig 1.8",
+      "modelId": null
+    },
+    {
+      "label": "excretory_system",
+      "title": "Human excretory system",
+      "figure": "Fig 1.9",
+      "modelId": null
+    },
+    {
+      "label": "kidney",
+      "title": "Kidney structure",
+      "figure": "Fig 1.10",
+      "modelId": null
+    },
+    {
+      "label": "mitosis",
+      "title": "Phases of mitosis",
+      "figure": "Fig 2.4",
+      "modelId": null
+    },
+    {
+      "label": "chromosome",
+      "title": "Cell, nucleus, chromosome and DNA",
+      "figure": "Fig 2.8",
+      "modelId": null
+    },
+    {
+      "label": "dna",
+      "title": "DNA double helix",
+      "figure": "Fig 2.9",
+      "modelId": null
+    },
+    {
+      "label": "generator",
+      "title": "Electricity generator model",
+      "figure": "Fig 11.4",
+      "modelId": "generator"
+    },
+    {
+      "label": "bicycle_dynamo",
+      "title": "Bicycle dynamo, internal view",
+      "figure": "Fig 11.6",
+      "modelId": null
+    },
+    {
+      "label": "wind_turbine",
+      "title": "Wind power plant",
+      "figure": "Fig 11.9",
+      "modelId": null
+    }
+  ]
+}
