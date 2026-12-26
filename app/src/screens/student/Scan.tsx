@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CloseIcon } from '../../components/Icons'
 import Logo from '../../components/Logo'
 import StudentShell from '../../components/StudentShell'
+import { scanCrop } from '../../lib/scanCrop'
 import { pick } from '../../mock/subjects'
 import { clearPhoto, setPhoto } from '../../photoStore'
 
@@ -21,6 +22,7 @@ type CameraState = 'starting' | 'live' | 'off'
 export default function Scan() {
   const navigate = useNavigate()
   const videoRef = useRef<HTMLVideoElement>(null)
+  const frameRef = useRef<HTMLDivElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const [camera, setCamera] = useState<CameraState>('starting')
   const [captureFailed, setCaptureFailed] = useState(false)
@@ -73,18 +75,26 @@ export default function Scan() {
     }
   }, [camera])
 
-  // One photo from the live camera, then on to Fetching. If no photo could be taken we stay here:
+  // One photo from the live camera, cut to the scan box, then on to Fetching. If no photo could be taken we stay here:
   // a scan must never go on without a real photo.
   async function capture() {
     const video = videoRef.current
-    if (camera !== 'live' || !video || video.videoWidth === 0) {
+    const frame = frameRef.current
+    if (camera !== 'live' || !video || !frame || video.videoWidth === 0) {
       setCaptureFailed(true)
       return
     }
+    const crop = scanCrop(video.getBoundingClientRect(), frame.getBoundingClientRect(), video.videoWidth, video.videoHeight)
     const canvas = document.createElement('canvas')
-    canvas.width = video.videoWidth
-    canvas.height = video.videoHeight
-    canvas.getContext('2d')?.drawImage(video, 0, 0)
+    const ctx = canvas.getContext('2d')
+    if (!crop || !ctx) {
+      setCaptureFailed(true) // never fall back to the full photo
+      return
+    }
+    // Same size in and out: full camera resolution, no stretching.
+    canvas.width = crop.width
+    canvas.height = crop.height
+    ctx.drawImage(video, crop.left, crop.top, crop.width, crop.height, 0, 0, crop.width, crop.height)
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85))
     if (!blob || blob.size === 0) {
       setCaptureFailed(true)
@@ -109,7 +119,7 @@ export default function Scan() {
 
         {camera === 'live' && (
           <div className="scan-stage">
-            <div className="scan-frame" aria-hidden="true">
+            <div ref={frameRef} className="scan-frame" aria-hidden="true">
               <i className="corner tl" />
               <i className="corner tr" />
               <i className="corner bl" />

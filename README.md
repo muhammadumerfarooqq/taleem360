@@ -106,6 +106,7 @@ Status by feature. The old step-weight percentages (steps 0 to 9, "20% complete"
 | Area | Status | Notes |
 |------|--------|-------|
 | Scan, Fetching, Viewer, Ask (Chirag), Quiz, Result, Projector screens | Built (steps 1A to 1C) | The photo is matched by colour against one sample picture (mock); tutor answers are mock; quiz questions and the answer key are in the browser |
+| Scan box crop | Done (P6) | The live camera photo is cut to the scan box plus about 4% on each side, at full camera resolution (`app/src/lib/scanCrop.ts`). The "Open camera" fallback photo is not cropped (D14). Tested with a fake camera in Chrome, not yet on a phone |
 | 3D models | Heart real, 3 stand-ins | Real `heart.glb` in `<model-viewer>` (checked on a laptop, not on a phone). Atom, generator/motor and computer board are `Stage3D` stand-ins |
 | Voice-over | Generator only | English and Urdu mp3 files, computer voice |
 
@@ -133,7 +134,7 @@ Also done: 1A responsive layout fix, Docs-1, Docs-1b and Docs-1c (documentation 
 ### End-to-end flow
 
 1. **Login.** BUILT with Supabase Auth (steps 4D and 5A) and used when the env vars are set (see "Real sign-in" in section 7): a teacher or independent learner signs in with email and password, a class student with class code + roll number + PIN. The old demo login (mock) still works when the env vars are missing. **Classes and join codes are BUILT (step 4E):** a teacher creates a class and gets a 6-character code, a student joins with it. Saved quiz results and real dashboards are BUILT (step 4F).
-2. **Scan one photo.** The student frames one diagram and presses the shutter. The camera closes after one photo. The screen is BUILT (step 1B) with a drawn placeholder instead of a real camera. The real camera (Capacitor) is PLANNED.
+2. **Scan one photo.** The student frames one diagram and presses the shutter. The camera closes after one photo. The live back camera works in the browser and only the part inside the scan box is kept (P6). The Capacitor camera for the APK is PLANNED.
 3. **Server recognition.** The photo is uploaded; the server decides which diagram it is. PLANNED. A mock does this today.
 4. **"Fetching 3D Model from Database."** An animated screen shows three steps while the app recognises the diagram and fetches the model. BUILT (step 1B). If the diagram is unknown, the student sees "Diagram not found" and can retake the photo. BUILT (step 1B).
 5. **Download and cache the `.glb` file.** PLANNED. The mock model has an empty `glbUrl`.
@@ -331,6 +332,7 @@ taleem360/
 │       ├── styles-classes.css  Classes and join codes: Join card, code display, class pages
 │       ├── styles-insights.css My progress and the real teacher dashboard (weak / OK / strong colours)
 │       ├── lib/
+│       │   ├── scanCrop.ts       Which camera pixels are inside the scan box (pure function)
 │       │   ├── insights.ts   THE weak / strong rule (WEAK_BELOW = 50, STRONG_AT_LEAST = 75) and the pure functions that apply it
 │       │   ├── attempts.ts   Save one quiz attempt (once), read attempts, read model titles (cached)
 │       │   ├── classes.ts    Classes and join codes: create_class / join_class / join_class_with_roll, the class lists, and manageStudent() which calls the manage-student Edge Function (real sign-in only)
@@ -526,7 +528,7 @@ Defined in `app/src/App.tsx`. Every route is a real screen. Any unknown path red
 | `/` | none | BUILT (1A) | Redirects | `/login` |
 | `/login` | `screens/student/Login.tsx` (demo) / `AuthLogin.tsx` (real, 4D + 5A) | BUILT (1A) | Demo: email and password form, calls the mock `login`. **Real sign-in:** "I'm a student in a class" (class code, roll number, PIN; `ClassLoginForm.tsx`) or "Teacher or independent learner" (email and password) | "Sign in as student" goes to `/home`. "I am a teacher" goes to `/teacher` |
 | `/home` | `screens/student/Home.tsx` | BUILT (1A) | Greeting, scan card, four subject cards, recently opened, tab bar | Scan card goes to `/scan`. Subject cards go to `/scan`. Recently opened goes to `/viewer?model=<id>`. Tabs: Home `/home`, Scan `/scan`, Quizzes `/quiz` |
-| `/scan` | `screens/student/Scan.tsx` | BUILT (1B) | Camera-style screen with a drawn textbook page, framing box, hint, shutter. **No real camera** | Close (X) goes to `/home`. Shutter goes to `/fetching` |
+| `/scan` | `screens/student/Scan.tsx` | BUILT (1B, crop in P6) | Live back camera with a framing box, hint and shutter; the photo is cut to the box. Without a live camera: an "Open camera" button for the phone's own camera app (not cropped) | Close (X) goes to `/home`. Shutter goes to `/fetching` |
 | `/fetching` | `screens/student/Fetching.tsx` | BUILT (1B) | Calls `recognize` then `getModel`, shows three animated steps, then opens the viewer. Shows "Diagram not found" or "Something went wrong" on failure | Automatic to `/viewer?model=<id>`. "Open the model" (enabled when done) goes to the viewer. "Wrong diagram? Scan again" goes to `/scan`. On failure: "Retake photo" goes to `/scan`, "Back to home" goes to `/home` |
 | `/viewer` | `screens/student/Viewer.tsx` | BUILT (1B) | Title line, `ModelStage`, part buttons, explanation card, EN/Urdu toggle, audio button (reads the part aloud, generator only). Loads `getModel` and `getContent` | Back goes to `/home`. "Ask Chirag" goes to `/ask?model=<id>&part=<partId>`. "Take quiz" goes to `/quiz?model=<id>` |
 | `/ask` | `screens/student/Ask.tsx` | BUILT (1C) | Chat with Chirag (the AI tutor) about the model (and the part from `?part=`). Suggestion chips, user and tutor bubbles, typing indicator, source line under grounded answers, a distinct "Not found in your book" style when `grounded` is false. Urdu questions get `lang: ur`; Urdu answers use Noto Nastaliq Urdu, right to left. Input bar fixed at the bottom | Back goes to `/viewer?model=<id>` |
@@ -1564,6 +1566,7 @@ Changes made by Muhammad Ebad Hafeez (with Claude as coding assistant). Newest f
 
 | Date | Change | Files |
 |---|---|---|
+| 2026-12-26 | P6: the scan box now really crops the photo (box plus about 4%, full camera resolution, no stretching). If the crop cannot be worked out, the "Try again" message shows. Look, text, routes and matcher unchanged. Checked in Chrome with a fake camera; not yet on a phone. | `lib/scanCrop.ts` (new), `screens/student/Scan.tsx` |
 | 2026-11-03 | Step 4F: quiz attempts are saved (once, with Retry) and real dashboards. Student "My progress" (average, topics tagged Weak / OK / Strong, practise-first list, recent quizzes) with a Home card and a fourth tab. Teacher Overview and Student results use real class data (class average, students, weakest first, per-student breakdown, weak topics). One shared rule in `lib/insights.ts`. Real sign-in only; demo mode unchanged. | `lib/insights.ts`, `lib/attempts.ts`, `screens/student/Progress.tsx`, `screens/teacher/TeacherRealDashboard.tsx`, `styles-insights.css` (new); `Result.tsx`, `Home.tsx`, `TabBar.tsx`, `Icons.tsx`, `TeacherDashboard.tsx`, `App.tsx`, `main.tsx` |
 | 2026-11-02 | Step 4G: seed file for the database. `backend/db/seed_models.sql` inserts the 4 models and 20 quiz questions (re-runnable) into Supabase; `backend/db/README.md` explains how to run it. No app, mock-data or schema change. | `backend/db/seed_models.sql`, `backend/db/README.md` (new) |
 | 2026-11-01 | Step 4E: classes and join codes (real sign-in only). Teacher creates a class and gets a 6-character code with a Copy button, lists their classes and opens a read-only student list. Student joins with a code from Home, sees their classes or "Independent learner". Demo mode unchanged. | `lib/classes.ts`, `components/JoinClassCard.tsx`, `components/CodeCopy.tsx`, `screens/teacher/TeacherClasses.tsx`, `screens/teacher/TeacherClassDetail.tsx`, `styles-classes.css` (new); `App.tsx`, `main.tsx`, `Home.tsx`, `TeacherLayout.tsx`, `TeacherDashboard.tsx` |
