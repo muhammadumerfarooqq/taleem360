@@ -1,0 +1,14 @@
+# Python 3.11 recommended (3.10 to 3.13 should also work). CPU only, no GPU needed.
+# Versions are the ones this test was run with.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0
+torchvision==0.29.2
+transformers==5.27.1
+pillow==13.0.0
+pillow-heif==1.9.0
+numpy==2.4.6
+pandas==3.1.2
+matplotlib==3.11.2
+jupyter==1.1.1
+nbconvert==7.18.0
+ipykernel==7.4.0

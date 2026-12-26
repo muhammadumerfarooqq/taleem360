@@ -1,0 +1,31 @@
+note,photo,version,method,correct_figure,its_score,look_alike,look_alike_score,margin
+SETUP ONLY - NOT A RESULT,08_a.jpg,A,DINOv2,08_generator,0.3876,09_bicycle_dynamo,0.4442,-0.0566
+SETUP ONLY - NOT A RESULT,08_a.jpg,A,CLIP,08_generator,0.5814,09_bicycle_dynamo,0.4868,0.0946
+SETUP ONLY - NOT A RESULT,08_a.jpg,A,Average,08_generator,0.4845,09_bicycle_dynamo,0.4655,0.019
+SETUP ONLY - NOT A RESULT,08_a.jpg,B,DINOv2,08_generator,0.8954,09_bicycle_dynamo,0.443,0.4524
+SETUP ONLY - NOT A RESULT,08_a.jpg,B,CLIP,08_generator,0.9312,09_bicycle_dynamo,0.7089,0.2223
+SETUP ONLY - NOT A RESULT,08_a.jpg,B,Average,08_generator,0.9133,09_bicycle_dynamo,0.576,0.3373
+SETUP ONLY - NOT A RESULT,09_a.jpg,A,DINOv2,09_bicycle_dynamo,0.3216,08_generator,0.1139,0.2077
+SETUP ONLY - NOT A RESULT,09_a.jpg,A,CLIP,09_bicycle_dynamo,0.5826,08_generator,0.6242,-0.0416
+SETUP ONLY - NOT A RESULT,09_a.jpg,A,Average,09_bicycle_dynamo,0.4521,08_generator,0.3691,0.083
+SETUP ONLY - NOT A RESULT,09_a.jpg,B,DINOv2,09_bicycle_dynamo,0.7052,08_generator,0.2352,0.47
+SETUP ONLY - NOT A RESULT,09_a.jpg,B,CLIP,09_bicycle_dynamo,0.8688,08_generator,0.7479,0.1209
+SETUP ONLY - NOT A RESULT,09_a.jpg,B,Average,09_bicycle_dynamo,0.787,08_generator,0.4916,0.2954
+SETUP ONLY - NOT A RESULT,06_a.jpg,A,DINOv2,06_chromosome,0.5774,07_dna,0.2526,0.3248
+SETUP ONLY - NOT A RESULT,06_a.jpg,A,CLIP,06_chromosome,0.8031,07_dna,0.7966,0.0065
+SETUP ONLY - NOT A RESULT,06_a.jpg,A,Average,06_chromosome,0.6903,07_dna,0.5246,0.1657
+SETUP ONLY - NOT A RESULT,06_a.jpg,B,DINOv2,06_chromosome,0.8508,07_dna,0.3481,0.5027
+SETUP ONLY - NOT A RESULT,06_a.jpg,B,CLIP,06_chromosome,0.9631,07_dna,0.8017,0.1614
+SETUP ONLY - NOT A RESULT,06_a.jpg,B,Average,06_chromosome,0.9069,07_dna,0.5749,0.332
+SETUP ONLY - NOT A RESULT,07_a.jpg,A,DINOv2,07_dna,0.369,06_chromosome,0.4136,-0.0446
+SETUP ONLY - NOT A RESULT,07_a.jpg,A,CLIP,07_dna,0.744,06_chromosome,0.6656,0.0784
+SETUP ONLY - NOT A RESULT,07_a.jpg,A,Average,07_dna,0.5565,06_chromosome,0.5396,0.0169
+SETUP ONLY - NOT A RESULT,07_a.jpg,B,DINOv2,07_dna,0.8933,06_chromosome,0.4148,0.4785
+SETUP ONLY - NOT A RESULT,07_a.jpg,B,CLIP,07_dna,0.9512,06_chromosome,0.7599,0.1913
+SETUP ONLY - NOT A RESULT,07_a.jpg,B,Average,07_dna,0.9222,06_chromosome,0.5873,0.3349
+SETUP ONLY - NOT A RESULT,unknown_1.jpg,A,DINOv2,not found (meiosis),,05_mitosis,0.4964,
+SETUP ONLY - NOT A RESULT,unknown_1.jpg,A,CLIP,not found (meiosis),,05_mitosis,0.8014,
+SETUP ONLY - NOT A RESULT,unknown_1.jpg,A,Average,not found (meiosis),,05_mitosis,0.6489,
+SETUP ONLY - NOT A RESULT,unknown_1.jpg,B,DINOv2,not found (meiosis),,05_mitosis,0.5923,
+SETUP ONLY - NOT A RESULT,unknown_1.jpg,B,CLIP,not found (meiosis),,05_mitosis,0.7324,
+SETUP ONLY - NOT A RESULT,unknown_1.jpg,B,Average,not found (meiosis),,05_mitosis,0.6624,

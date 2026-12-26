@@ -30,3 +30,7 @@ Thumbs.db
 
 # build caches
 *.tsbuildinfo
+
+# recognition test: textbook images and the Python venv stay local
+research/recognition-test/data/
+research/recognition-test/venv/

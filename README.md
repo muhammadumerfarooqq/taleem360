@@ -113,7 +113,7 @@ Status by feature. The old step-weight percentages (steps 0 to 9, "20% complete"
 
 | Area | Status |
 |------|--------|
-| Real diagram recognition (photo to model on a server) | PLANNED |
+| Real diagram recognition (photo to model on a server) | PLANNED. A research notebook that tests the method is BUILT (P6, see "Recognition test notebook" in section 11); the real test on printouts is waiting for photos |
 | RAG tutor (Chirag) over the textbook + Gemini | PLANNED |
 | Models and audio in Supabase Storage | PLANNED (today only `heart.glb` ships inside the app) |
 | Capacitor Android APK, real camera, test on a Redmi 12C | PLANNED |
@@ -389,6 +389,12 @@ taleem360/
 │   ├── db/                   Database files for Supabase: seed_models.sql puts the models and quiz questions into the database (4G); migrations/ holds SQL to review and run yourself (5A: roll numbers); audit_policies.sql is a read-only list of the row-level security policies and grants (5B); README.md says how to run them
 │   ├── scripts/              Reserved for build and evaluation scripts
 │   └── tests/                Reserved for backend tests
+├── research/recognition-test/  Recognition test notebook (P6). Not part of the app
+│   ├── recognition_test.ipynb  The test (saved without outputs)
+│   ├── requirements.txt      Python packages, CPU only
+│   ├── results/              Result tables (CSV) and threshold.json
+│   ├── data/                 NOT in git: textbook images, photos, crops.csv, HTML report
+│   └── venv/                 NOT in git: Python environment and downloaded AI models
 └── content/                  PLANNED learning content (folders only, no files yet)
     ├── README.md
     ├── models/               .glb files
@@ -1189,7 +1195,7 @@ Rate limit (planned): 30 requests per minute per user on `/recognize` and `/ask`
 
 ## 11. Recognition pipeline (PLANNED)
 
-Goal: given one photo, say which registered textbook diagram it shows, or say "not found". Nothing here is built yet.
+Goal: given one photo, say which registered textbook diagram it shows, or say "not found". The server pipeline is not built yet. A research notebook that compares the methods is built (see "Recognition test notebook" below).
 
 1. **Reference images.** For each diagram we keep one or more clean reference images in `content/references/`, listed in the registry (see [section 13](#13-data-model)).
 2. **Embeddings.** Each reference image is turned into a vector with DINOv2-small or CLIP (we choose by testing on our own photos). The vectors are stored in an index.
@@ -1199,11 +1205,44 @@ Goal: given one photo, say which registered textbook diagram it shows, or say "n
 6. **Optional caption OCR.** Reading a caption such as "Fig 9.4" can add a clue or break a tie. Optional, only if testing shows it helps.
 7. **Result.** On success the server returns the model id, label, confidence, which method matched (`matchedBy`) and the figure name.
 
-**Target:** at least **90% top-1 accuracy on our own test photos** (photos of the real textbook pages taken with the target phone in normal classroom light, kept in `content/test_photos/`). This is a **goal, not a result**. No measurement exists yet.
+**Target:** at least **90% top-1 accuracy on our own test photos** (photos of the real textbook pages taken with the target phone in normal classroom light, kept in `content/test_photos/`). This is a **goal, not a result**. No measurement on paper exists yet; the notebook has only been run on setup photos of a laptop screen, which do not count.
 
 **Evaluation script plan:** `backend/scripts/` will get a script that runs every test photo through the pipeline and prints top-1 accuracy, top-5 accuracy, the not-found rate and a list of wrong answers, so thresholds can be tuned.
 
 **Risks:** blurry or dark photos; glare on glossy pages; photos that cut off part of the figure; diagrams that look alike across chapters; needing permission to use the textbook images; only registered diagrams can ever be recognised.
+
+### Recognition test notebook (P6)
+
+`research/recognition-test/recognition_test.ipynb` tests whether AI can match a phone photo to one of 10 textbook figures. It compares DINOv2, CLIP and the average of both, on the full photo (version A) and on the photo cropped to the figure (version B). It runs on the CPU and needs no API key and no Supabase.
+
+| Part | Status |
+|------|--------|
+| Notebook, sanity check (references against themselves) | BUILT, passes 10/10 |
+| `photos_screen` (15 photos of a laptop screen) | Run. **SETUP ONLY - NOT A RESULT**; also used to choose the "not found" cutoff |
+| `photos_print` (25 photos of colour printouts, the real test) | WAITING for photos |
+
+**Set up once** (PowerShell, Python 3.11; the first run also downloads about 700 MB of models into `venv/`):
+
+```powershell
+cd research\recognition-test
+py -3.11 -m venv venv
+.\venv\Scripts\python -m pip install -r requirements.txt
+```
+
+**Run it:**
+
+```powershell
+cd research\recognition-test
+.\venv\Scripts\python -m jupyter nbconvert --to html --execute recognition_test.ipynb --output-dir data --output recognition_test_output
+```
+
+Then open `data/recognition_test_output.html`. This way the notebook file itself stays free of outputs. If you run it in VS Code or Jupyter instead, **clear all outputs before saving**: they show textbook images, which must not be pushed.
+
+**Add the print photos:** put them in `data/photos_print/` as `01_a`, `01_b` ... `10_a`, `10_b`, `unknown_1` ... `unknown_5` (jpg, jpeg, png or heic). For version B also add `data/photos_print/crops.csv` with the columns `file,x1,y1,x2,y2` (pixels, after EXIF rotation, figure only). Then run it again. The cutoff in `results/threshold.json` was chosen on the screen photos and must not be changed after seeing print results.
+
+**Pass rule** (top-1, 20 known print photos): 18 or more = pass; 16 or 17 = add a shape check; below 16 = fall back to a chapter/figure picker.
+
+The limits of this test are D9 to D13 in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ---
 

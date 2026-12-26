@@ -1,0 +1,7 @@
+note,method,version,cutoff,known_photos,known_wrongly_rejected,unknown_photos,unknown_wrongly_accepted,known_accepted_as_wrong_figure,lowest_known_score,highest_unknown_score,rejected_photos,accepted_unknowns
+SETUP ONLY - NOT A RESULT,DINOv2,A,0.2845,10,0,5,3,2,0.3216,0.4964,,unknown_1.jpg->05_mitosis unknown_3.jpg->09_bicycle_dynamo unknown_4.jpg->09_bicycle_dynamo
+SETUP ONLY - NOT A RESULT,DINOv2,B,0.6488,10,0,5,0,0,0.7052,0.5923,,
+SETUP ONLY - NOT A RESULT,CLIP,A,0.5701,10,0,5,4,1,0.5814,0.8014,,unknown_1.jpg->05_mitosis unknown_2.jpg->08_generator unknown_3.jpg->08_generator unknown_4.jpg->08_generator
+SETUP ONLY - NOT A RESULT,CLIP,B,0.8407,10,0,5,0,0,0.8688,0.8125,,
+SETUP ONLY - NOT A RESULT,Average,A,0.4021,10,0,5,4,0,0.4521,0.6489,,unknown_1.jpg->05_mitosis unknown_2.jpg->08_generator unknown_3.jpg->08_generator unknown_4.jpg->09_bicycle_dynamo
+SETUP ONLY - NOT A RESULT,Average,B,0.7247,10,0,5,0,0,0.787,0.6624,,

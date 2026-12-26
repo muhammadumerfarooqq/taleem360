@@ -1,0 +1,7 @@
+note,method,version,known_photos,top1_correct,top1_accuracy,top3_correct,top3_accuracy,avg_seconds_per_photo
+SETUP ONLY - NOT A RESULT,DINOv2,A,10,8,0.8,10,1.0,0.049
+SETUP ONLY - NOT A RESULT,DINOv2,B,10,10,1.0,10,1.0,0.039
+SETUP ONLY - NOT A RESULT,CLIP,A,10,9,0.9,10,1.0,0.05
+SETUP ONLY - NOT A RESULT,CLIP,B,10,10,1.0,10,1.0,0.039
+SETUP ONLY - NOT A RESULT,Average,A,10,10,1.0,10,1.0,0.099
+SETUP ONLY - NOT A RESULT,Average,B,10,10,1.0,10,1.0,0.078

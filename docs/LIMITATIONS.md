@@ -71,6 +71,11 @@ This is the viva cheat sheet. Every limitation of the project is listed here, fr
 | D6 **MED** | **Free hosting for the recognition server** has little RAM and may sleep (slow first request). | "A demo-scale server is enough; a school deployment needs a paid instance." | Pick a host after measuring model size. | OPEN (P7) |
 | D7 **MED** | **Scale:** the plan is 12 models; the long-term idea was 500+. | "12 models prove the pipeline. Adding more is content work plus re-indexing." | Document the process for adding a model. | ACCEPTED |
 | D8 **MED** | **One-time recognition replaced live AR tracking** (the original idea). | "Live AR needs ARCore, which is not supported on budget phones like the Redmi 12C. One photo works on every phone." | None. Confirm the change with the supervisor. | TO CHECK |
+| D9 **MED** | **The recognition test covers only 10 figures from one book.** More figures means more look-alikes, so accuracy may drop. | "This is a small first test to choose a method, not a claim about every textbook." | Add the figures of all planned models and other books, then run the same notebook again. | OPEN (P6) |
+| D10 **HIGH** | **Printouts are easier than a real used book.** They are flat, clean and matt; a real page is curved, worn, written on and can shine. | "The print test shows the method can work. A real-book test is still needed before we claim classroom accuracy." | Photograph the same figures in real used books, on the target phone, in classroom light, as a separate test set. | OPEN (P6) |
+| D11 **MED** | **The laptop-screen photos are for setup only, not a result.** They have screen patterns and glow, and the "not found" cutoff was chosen on them, so it may not suit paper. | "Those photos only proved the notebook runs and set the cutoff. We never quote them as accuracy." | Report only the print test. Keep the cutoff unchanged there and report its mistakes honestly. | OPEN (P6) |
+| D12 **MED** | **Very few "not found" photos:** 5 screen photos now, and 5 planned for print. One photo is 20% of the score. | "Five photos show the idea of a cutoff; they cannot prove a reliable rejection rate." | Collect at least 30 photos of unregistered figures, including look-alikes such as meiosis. | OPEN (P6) |
+| D13 **MED** | **Crop boxes were set by hand.** Version B shows what a scan frame in the app could achieve, not automatic cropping. | "Version B copies a student lining the figure up in the scan frame. We do not claim the app finds the figure by itself." | Crop to the scan frame in the app, then measure again with photos framed by students. | OPEN (P6) |
 
 ## E. 3D models and content
 
@@ -169,3 +174,4 @@ This is the viva cheat sheet. Every limitation of the project is listed here, fr
 ## Change log
 
 - 2026-11-01: File created. Contents gathered from the whole project history (steps 0 to 5B, live deploy, docs sync). S1 to S17 recorded as solved.
+- 2026-12-26: Recognition test notebook (P6, `research/recognition-test/`). Added D9 to D13. Nothing solved: D1 and D3 stay open until the print test and the server are done.
