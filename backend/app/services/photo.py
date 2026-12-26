@@ -1,4 +1,5 @@
 """Read the uploaded photo safely. The photo stays in memory: it is never written to disk or logged."""
+import asyncio
 from io import BytesIO
 
 from PIL import Image, ImageOps
@@ -38,6 +39,22 @@ async def read_body(request: Request) -> bytes:
     if received > MAX_BODY_BYTES:
         raise too_large()
     return bytes(body)
+
+
+async def discard_body(request: Request) -> None:
+    """Throw away a refused upload unseen, so the sender gets the clean error and not a broken connection."""
+
+    async def drain():
+        received = 0
+        async for chunk in request.stream():
+            received += len(chunk)
+            if received > MAX_BODY_BYTES:
+                break
+
+    try:
+        await asyncio.wait_for(drain(), timeout=10)
+    except TimeoutError:
+        pass
 
 
 async def read_photo(request: Request) -> bytes:

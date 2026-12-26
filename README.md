@@ -114,7 +114,7 @@ Status by feature. The old step-weight percentages (steps 0 to 9, "20% complete"
 
 | Area | Status |
 |------|--------|
-| Real diagram recognition (photo to model on a server) | PARTLY. The research notebook (P6) and a recognition server that runs only on the laptop (P7a) are BUILT, see section 11. Still to do: login check, connecting the app, hosting, and the real test on printouts |
+| Real diagram recognition (photo to model on a server) | PARTLY. The research notebook (P6) and a recognition server that runs only on the laptop (P7a) are BUILT, see section 11. The app can use it with a login check (P7b), switched on only by `VITE_RECOGNITION_URL`. The live site still uses the colour matcher. Still to do: test on a real phone, hosting, and the real test on printouts |
 | RAG tutor (Chirag) over the textbook + Gemini | PLANNED |
 | Models and audio in Supabase Storage | PLANNED (today only `heart.glb` ships inside the app) |
 | Capacitor Android APK, real camera, test on a Redmi 12C | PLANNED |
@@ -494,6 +494,33 @@ npm run dev -- --host
 ```
 
 Vite prints a **Network** address such as `http://192.168.x.x:5173`. Open it in the phone's browser. The phone and the computer must be on the same Wi-Fi. If it does not load, allow Node through the Windows firewall when Windows asks.
+
+### Test the recognition server on a phone (P7b, same Wi-Fi)
+
+The phone only talks to Vite on your laptop. Vite passes `/recognition/...` on to the recognition server, which itself stays on `127.0.0.1`.
+
+1. **Once:** set up the server (section 11). Copy `backend/.env.example` to `backend/.env` and fill in `SUPABASE_URL`.
+2. **Once:** in `app/.env.local` set `VITE_RECOGNITION_URL=/recognition`. Real sign-in must be on there too: `VITE_USE_MOCK=false`, `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` filled in, `VITE_BACKEND_URL` empty.
+3. PowerShell window 1:
+
+```powershell
+cd backend
+.\venv\Scripts\python -m app
+```
+
+4. PowerShell window 2 (needs Node.js; https is needed for the live camera):
+
+```powershell
+cd app
+npm run dev:https
+```
+
+5. On the phone open the **Network** address Vite prints, for example `https://192.168.x.x:5173`. The browser warns about the certificate because it is made by Vite: choose Advanced, then Proceed. If the page does not load, allow Node through the Windows firewall for **private** networks.
+6. Check the connection: open `https://192.168.x.x:5173/recognition/api/v1/health` on the phone. It should show `{"status":"ok","version":"0.1.0"}`.
+7. Sign in as a student, press Scan, fill the box with **one** figure, press the shutter. The generator opens its 3D model; one of the other 9 figures shows its name and "We know this diagram, but its 3D model is not ready yet"; anything else shows "Diagram not found".
+8. Stop the recognition server (Ctrl+C) and scan again: it must show "Something went wrong", never a model.
+
+To go back to the colour matcher, empty `VITE_RECOGNITION_URL` and restart Vite. **Do not set `VITE_RECOGNITION_URL` on Vercel:** the server is not online. While Vite runs with `--host`, anyone on the same Wi-Fi can open the dev site, so use your own Wi-Fi and stop it afterwards.
 
 ### Mock mode
 
@@ -1073,6 +1100,7 @@ python tools/make_voice.py
 |------|--------|---------|---------------------|
 | `VITE_USE_MOCK` | BUILT (1A) | `true` uses mock data. Set to `false` to call the real backend | `true` |
 | `VITE_BACKEND_URL` | BUILT (1A) | Backend origin, no trailing slash. When the contract is applied the code will add `/api/v1` | `http://localhost:8000` |
+| `VITE_RECOGNITION_URL` | BUILT (P7b) | Address of the photo recognition server, used **only** by the scan and only with real sign-in on. Empty = colour matcher (keep it empty on Vercel). `/recognition` = through the Vite dev server on this laptop. Any other address must be https, because the sign-in token is sent to it | `/recognition` |
 | `VITE_SUPABASE_URL` | BUILT (4D) | Supabase project URL. With the next value and `VITE_USE_MOCK=false` it switches on real sign-in | `https://your-project.supabase.co` |
 | `VITE_SUPABASE_ANON_KEY` | BUILT (4D) | The **public** anon / publishable key. Never the secret (admin) key | `your-public-anon-key` |
 | `VITE_CLASS_LOGIN_DOMAIN` | BUILT (5A) | Optional. The domain of the hidden login address class students get (never shown or mailed). Empty = built-in default `students.taleem360.example`. Change it only if Supabase refuses the default ("email address is invalid") | *(empty)* |
@@ -1085,16 +1113,17 @@ python tools/make_voice.py
 
 Anything starting with `VITE_` is visible to anyone who opens the app, so it must never be a secret. The Supabase anon key is public by design: what it may do is limited by Row Level Security in the database. The **service-role key must never** be in the app, a `VITE_` variable, Vercel, a `.env` file or the repository.
 
-### Backend (`backend/.env`, PLANNED)
+### Backend (`backend/.env`; the two Supabase values are BUILT in P7b, the rest PLANNED)
 
 | Name | Meaning | Example placeholder |
 |------|---------|---------------------|
 | `GEMINI_API_KEY` | Key for Gemini. **Secret** | `your-gemini-api-key` |
-| `SUPABASE_URL` | Supabase project URL, if the planned recognition/RAG server has to verify a Supabase sign-in. Never the service-role key in a file | `https://your-project.supabase.co` |
+| `SUPABASE_URL` | BUILT (P7b), required. Supabase project URL, used to check who is signed in. Without it the recognition server does not start | `https://your-project.supabase.co` |
+| `SUPABASE_ANON_KEY` | BUILT (P7b), only if the server asks for it at start: the **public** anon / publishable key, for projects that sign logins with a shared secret. Never the service-role key (the server refuses to start with it) | *(empty)* |
 | `CHROMA_PATH` | Folder where ChromaDB stores its data (only if ChromaDB is chosen) | `./chroma_db` |
 | `ALLOWED_ORIGINS` | Comma-separated list of allowed web origins for CORS | `http://localhost:5173` |
 
-The recognition server (P7a) reads **no** `.env` file and needs no key; its settings are in `backend/app/config.py`. The names above are for later steps.
+The recognition server reads only the two Supabase names, from `backend/.env` (template: `backend/.env.example`). Its other settings are in `backend/app/config.py`.
 
 ### Supabase Edge Function environment (BUILT, step 5B)
 
@@ -1127,7 +1156,7 @@ The root file lists the same placeholder names as the two tables above: the `VIT
 
 ### Switching from mock to real
 
-1. Start the backend. The recognition server is BUILT for the laptop (section 11), but **do not switch the app to it yet**: `VITE_BACKEND_URL` turns off the mock for every screen, and only `/health` and `/recognize` exist.
+1. Start the backend. **This is for the future full backend, not for the recognition server.** `VITE_BACKEND_URL` turns off the sample data for every screen, and only `/health` and `/recognize` exist today. For the scan use `VITE_RECOGNITION_URL` (section 6, "Test the recognition server on a phone").
 2. In `app/.env` set:
 
 ```text
@@ -1146,7 +1175,7 @@ Step 1C aligned `api.ts` and the mock data with [docs/API.md](docs/API.md). **Fi
 **What is still different or untested:**
 
 1. **Real mode has never run against a backend.** No backend exists yet, so every real-mode call is untested.
-2. **No token is sent yet.** `getAuthToken()` returns `null` (stub), so no `Authorization` header is sent to the planned recognition/tutor server. When that server exists it will receive the Supabase access token.
+2. **The token goes only to the recognition server (P7b).** `getAuthToken()` still returns `null` (stub) for the planned tutor and content server at `VITE_BACKEND_URL`.
 3. **`api.login` is mock only.** There is no endpoint for it; real sign-in uses the Supabase Auth SDK (step 4D). `GET /health` has no function in `api.ts`.
 4. **The Fetching screen still sends an empty placeholder blob.** In real mode `recognize` would reject it with `invalid_image` until the real camera photo is wired in (a later step). The resize helper (`createImageBitmap` and a canvas) is untested on real photos and in Android WebView.
 5. **One addition to the contract:** `GET /models/{id}/content` may include an optional `defaultPartId` (the part selected first in the viewer). It is documented in `docs/API.md` as an addition; if the backend does not send it the viewer selects the first part.
@@ -1176,7 +1205,7 @@ Step 1C aligned `api.ts` and the mock data with [docs/API.md](docs/API.md). **Fi
 
 ## 10. API reference summary
 
-`/health` and `/recognize` are **BUILT on the laptop only** (P7a, not connected to the app, no login check yet). All other endpoints in this table are **PLANNED**. Every one is mocked in `api.ts` today, and every `api.ts` function already follows this contract. This table is **not** the Supabase part: tables, functions and the Edge Function that are already built are in [section 13](#13-data-model). Base URL `${VITE_BACKEND_URL}/api/v1`. Full details, request and response examples: **[docs/API.md](docs/API.md)**.
+`/health` and `/recognize` are **BUILT on the laptop only** (P7a; login check and app connection in P7b). All other endpoints in this table are **PLANNED**. Every one is mocked in `api.ts` today, and every `api.ts` function already follows this contract. This table is **not** the Supabase part: tables, functions and the Edge Function that are already built are in [section 13](#13-data-model). Base URL `${VITE_BACKEND_URL}/api/v1`. Full details, request and response examples: **[docs/API.md](docs/API.md)**.
 
 | Method | Path | Auth | Purpose | `api.ts` function | Status |
 |--------|------|------|---------|-------------------|--------|
@@ -1184,7 +1213,7 @@ Step 1C aligned `api.ts` and the mock data with [docs/API.md](docs/API.md). **Fi
 | GET | `/me` | student or teacher | Current user, role, class level and class id | `getMe` | PLANNED |
 | GET | `/home` | student | Home screen data | `getHomeData` | PLANNED |
 | GET | `/models?subject=&classLevel=` | student or teacher | List models | `listModels` | PLANNED |
-| POST | `/recognize` | student (check NOT built yet) | Photo to model id | `recognize` | BUILT (P7a, laptop only) |
+| POST | `/recognize` | any signed-in person (P7b; the student role is not checked yet) | Photo to model id | `recognize` | BUILT (P7a, P7b, laptop only) |
 | GET | `/models/{id}` | student or teacher | Model info and signed `.glb` URL | `getModel` | PLANNED |
 | GET | `/models/{id}/content` | student or teacher | Part texts (English, Urdu), audio URLs | `getContent` | PLANNED |
 | POST | `/ask` | student | AI tutor answer from the textbook | `askQuestion` | PLANNED |
@@ -1194,7 +1223,7 @@ Step 1C aligned `api.ts` and the mock data with [docs/API.md](docs/API.md). **Fi
 | GET | `/teacher/results?classId=&modelId=` | teacher only | Class results (`classId` comes from `/teacher/classes`) | `getTeacherResults` | PLANNED |
 | none | `/teacher/projector?model=<id>` (a screen, not an endpoint) | teacher | Client-only projector view | none | PLANNED |
 
-Rate limit (planned, not built): 30 requests per minute per user on `/recognize` and `/ask`.
+Rate limit: 20 photos per minute per user on `/recognize` (BUILT, P7b). Planned: 30 per minute on `/ask`.
 
 ---
 
@@ -1216,11 +1245,11 @@ Goal: given one photo, say which registered textbook diagram it shows, or say "n
 
 **Risks:** blurry or dark photos; glare on glossy pages; photos that cut off part of the figure; diagrams that look alike across chapters; needing permission to use the textbook images; only registered diagrams can ever be recognised.
 
-### Recognition server (P7a, laptop only)
+### Recognition server (P7a and P7b, laptop only)
 
 `backend/app/` is a small FastAPI server that does what the notebook's **Average, version B** does: DINOv2-small and CLIP ViT-B/32, white padding to a square, no centre crop, average of the two scores, and the locked "not found" cutoff (0.7247).
 
-> **This server must NOT go online yet.** It has no login check and no rate limit, so anyone who could reach it could use it. It listens on `127.0.0.1` (this laptop) only. The login check is the next step. The app does **not** use this server yet: scanning in the app still uses the mock matcher.
+> **This server is still for the laptop only.** It listens on `127.0.0.1`. The login check and a limit per person are built (P7b), but before it goes online it still needs a host with enough memory, https, a check of the student role and a rate limit that survives a restart. The live site does **not** use it.
 
 **Set up once** (PowerShell, Python 3.11, about 700 MB of AI models are downloaded into `backend/venv/`, no key needed):
 
@@ -1238,9 +1267,9 @@ cd backend
 .\venv\Scripts\python -m app
 ```
 
-Then open `http://127.0.0.1:8000/api/v1/health`. It should show `{"status":"ok","version":"0.1.0"}`.
+It needs `SUPABASE_URL` in `backend/.env` and the internet at start (to read the project's public signing keys). If something is missing it says what and stops. Then open `http://127.0.0.1:8000/api/v1/health`. It should show `{"status":"ok","version":"0.1.0"}`.
 
-**Test it:** `.\venv\Scripts\python -m pytest` (generated pictures only, no textbook images; it needs the downloaded models). With the server running and the local photos present, `.\venv\Scripts\python scripts\check_screen_photos.py` compares it with the notebook (SETUP ONLY - NOT A RESULT).
+**Test it:** `.\venv\Scripts\python -m pytest` (generated pictures only, no textbook images; it needs the downloaded models). With the local photos present, `.\venv\Scripts\python scripts\check_screen_photos.py` compares it with the notebook (SETUP ONLY - NOT A RESULT).
 
 | Answer (`POST /api/v1/recognize`, form field `photo`) | When |
 |------|------|
@@ -1250,7 +1279,8 @@ Then open `http://127.0.0.1:8000/api/v1/health`. It should show `{"status":"ok",
 
 - **Index:** `scripts/build_index.py` turns the 10 reference pictures into numbers in `backend/app/data/` (`index.npz`, `figures.json`, and an unchanged copy of `threshold.json`). No picture is stored there, so these files can be committed. Run it again only when the references change.
 - **Photos:** real JPEG or PNG only (the content is checked, not the name), at most 5 MB, 6000 px on the longest side and 25 million pixels. They stay in memory and are never saved or logged.
-- **Offline:** the running server never contacts the internet. Allowed browser addresses (CORS) are only the local Vite ones.
+- **Login check (P7b):** every photo needs the signed-in person's Supabase access token, checked before the photo is read: signature with the project's public signing keys, expiry, issuer and audience. Projects that still sign with a shared secret are checked by asking Supabase (`/auth/v1/user`). There is no way to switch the check off. At most 20 photos per minute per person. Tokens and user details are never logged.
+- **Internet:** only Supabase is contacted (public keys, or the login question). Photos are never sent on. Allowed browser addresses (CORS) are only the local Vite ones.
 - **Measured on this laptop (CPU):** start-up about 5 to 6 s, about 0.1 s per photo, 790 MB of memory in use after the check (815 MB at the peak).
 
 ### Recognition test notebook (P6)
@@ -1606,6 +1636,7 @@ Changes made by Muhammad Ebad Hafeez (with Claude as coding assistant). Newest f
 
 | Date | Change | Files |
 |---|---|---|
+| 2026-12-26 | P7b: the scan can use the recognition server, with a login check (Supabase token) and 20 photos per minute per person. New setting `VITE_RECOGNITION_URL`; empty = colour matcher as before, so the live site is unchanged. New "3D model is not ready yet" screen. Phone testing through the Vite dev server. | `app/src/api.ts`, `types.ts`, `Fetching.tsx`, `vite.config.ts`, `backend/app/services/auth.py`, `rate_limit.py`, `backend/tests/test_login.py` |
 | 2026-12-26 | P7a: recognition server (FastAPI) running only on the laptop, with an index of the 10 figures, tests and a check against the notebook. New answer `no_model` for figures without a 3D model. No login check yet, so not online; the app is unchanged and still uses the mock. | `backend/app/`, `backend/scripts/`, `backend/tests/`, `backend/requirements.txt`, `docs/API.md` |
 | 2026-12-26 | P6: the scan box now really crops the photo (box plus about 4%, full camera resolution, no stretching). If the crop cannot be worked out, the "Try again" message shows. Look, text, routes and matcher unchanged. Checked in Chrome with a fake camera; not yet on a phone. | `lib/scanCrop.ts` (new), `screens/student/Scan.tsx` |
 | 2026-11-03 | Step 4F: quiz attempts are saved (once, with Retry) and real dashboards. Student "My progress" (average, topics tagged Weak / OK / Strong, practise-first list, recent quizzes) with a Home card and a fourth tab. Teacher Overview and Student results use real class data (class average, students, weakest first, per-student breakdown, weak topics). One shared rule in `lib/insights.ts`. Real sign-in only; demo mode unchanged. | `lib/insights.ts`, `lib/attempts.ts`, `screens/student/Progress.tsx`, `screens/teacher/TeacherRealDashboard.tsx`, `styles-insights.css` (new); `Result.tsx`, `Home.tsx`, `TabBar.tsx`, `Icons.tsx`, `TeacherDashboard.tsx`, `App.tsx`, `main.tsx` |

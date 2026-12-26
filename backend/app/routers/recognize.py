@@ -5,18 +5,24 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 
 from ..errors import ApiError
-from ..services.photo import read_photo
+from ..services.photo import discard_body, read_photo
 
 router = APIRouter()
 log = logging.getLogger("uvicorn.error")
 
 
-# TODO(next step): check the student's Supabase access token here before this server may go online.
 @router.post("/recognize")
 async def recognize(request: Request):
+    state = request.app.state
     try:
+        try:
+            # The login comes first: nothing of the photo is read before it is accepted.
+            state.rate_limit.check(await state.login.user_id(request.headers.get("authorization")))
+        except ApiError:
+            await discard_body(request)
+            raise
         photo = await read_photo(request)
-        return await run_in_threadpool(request.app.state.recognizer.recognize, photo)
+        return await run_in_threadpool(state.recognizer.recognize, photo)
     except (ApiError, ClientDisconnect):
         raise
     except Exception as e:

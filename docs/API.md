@@ -1,6 +1,6 @@
 # TALEEM360 API contract
 
-Status: **PLANNED**, except `GET /health` and `POST /recognize`, which are BUILT in the local recognition server (P7a, laptop only, no login check yet, not connected to the app). Every endpoint below is mocked inside `app/src/api.ts` today (`VITE_USE_MOCK=true`). This file is the binding contract the backend (FastAPI) and the app must both follow. Where `api.ts` differs from this contract today, see "Known gaps" in the [README](../README.md#9-backend-integration).
+Status: **PLANNED**, except `GET /health` and `POST /recognize`, which are BUILT in the local recognition server (P7a and P7b, laptop only; the app uses `POST /recognize` only when `VITE_RECOGNITION_URL` is set). Every endpoint below is mocked inside `app/src/api.ts` today (`VITE_USE_MOCK=true`). This file is the binding contract the backend (FastAPI) and the app must both follow. Where `api.ts` differs from this contract today, see "Known gaps" in the [README](../README.md#9-backend-integration).
 
 - [Conventions](#conventions)
 - [Endpoints](#endpoints)
@@ -117,7 +117,7 @@ Response `200`:
 
 ### POST /recognize
 
-`api.recognize`. Auth: student. Rate limited.
+`api.recognize`. Auth: any signed-in person (P7b; the student role is not checked yet). Rate limited: 20 photos per minute per person. The login is checked before the photo is read.
 
 Request: `multipart/form-data` with one field, `photo`.
 
@@ -165,11 +165,11 @@ Response `200`, recognised but there is no 3D model for this figure yet (added i
 }
 ```
 
-There is no `modelId` in this answer, so a wrong model can never open. A client that does not know `no_model` must treat it like `not_found` (the app already does: it opens a model only for `ok`).
+There is no `modelId` in this answer, so a wrong model can never open. The app shows the figure name and says that the 3D model is not ready. A client that does not know `no_model` must treat it like `not_found`.
 
 Errors: `400 invalid_image` (not a readable JPEG or PNG), `413 too_large`, `429 rate_limited`, plus the [common errors](#errors).
 
-Notes: `matchedBy` is one of `embedding`, `embedding+geometry`, `caption`. The server built in P7a always says `embedding`, because no geometry check is built; the other two are planned values. `confidence` is 0 to 1: it is a similarity score, not a percentage chance of being right. In a `not_found` answer it is the best score that was still too low, and the server does not say which figure it was. Not built yet: the login check (`401`) and the rate limit (`429`). The not-found rule is described in the README recognition section.
+Notes: `matchedBy` is one of `embedding`, `embedding+geometry`, `caption`. The server built in P7a always says `embedding`, because no geometry check is built; the other two are planned values. `confidence` is 0 to 1: it is a similarity score, not a percentage chance of being right. In a `not_found` answer it is the best score that was still too low, and the server does not say which figure it was. The not-found rule is described in the README recognition section.
 
 ### GET /models/{id}
 
@@ -400,5 +400,5 @@ Every non-2xx response uses one format:
 
 - **Versioning:** the version is in the path (`/api/v1`). Breaking changes go to `/api/v2`; adding fields to a response is not breaking. `GET /health` reports the server version.
 - **Pagination:** only list endpoints paginate (`GET /models`, and later `GET /teacher/results` if a class is large). Use `page` (starts at 1) and `pageSize` (default 20, max 100). The response includes `page`, `pageSize` and `total`.
-- **Rate limits (planned, per user):** `POST /recognize` and `POST /ask` are limited to **30 requests per minute per user**. Other endpoints use a looser limit (value TBD). Over the limit returns `429 rate_limited` with `Retry-After`.
+- **Rate limits (per user):** `POST /recognize` is limited to **20 photos per minute** (BUILT, P7b, in memory). `POST /ask` is planned at **30 requests per minute**. Other endpoints use a looser limit (value TBD). Over the limit returns `429 rate_limited` with `Retry-After`.
 - **Caching:** `GET /models/{id}` is cacheable by the app by `version`. Signed `.glb` URLs expire (`glbExpiresAt`); the app asks again when needed.

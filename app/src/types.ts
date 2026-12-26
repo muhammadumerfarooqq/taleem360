@@ -58,7 +58,9 @@ export type RecognizeResult =
       matchedBy: 'embedding' | 'embedding+geometry' | 'caption'
       figure: string
     }
-  | { status: 'not_found'; reason: string; tip: string }
+  // The figure is known, but it has no 3D model yet (so there is no modelId).
+  | { status: 'no_model'; label: string; confidence: number; matchedBy: 'embedding' | 'embedding+geometry' | 'caption'; figure: string; tip: string }
+  | { status: 'not_found'; reason: string; tip: string; confidence?: number }
 
 export interface Hotspot {
   partId: string

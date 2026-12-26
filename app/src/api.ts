@@ -1,6 +1,7 @@
 // The ONLY place that talks to a backend. Screens import from here, never fetch directly.
 // Follows docs/API.md. In mock mode (VITE_USE_MOCK) every function returns sample data.
 import { heartModel, homeData, mockMe, teacherClasses, teacherResultsByClass } from './mock/data'
+import { REAL_AUTH, supabase } from './lib/supabase'
 import { matchesDemoDiagram } from './mock/matcher'
 import { isValidSubmission, mockAsk, mockSubmit } from './mock/server'
 import { mockContents, mockFigures, mockModels, mockQuizzes, generatorModel, pick, subjectModelIds } from './mock/subjects'
@@ -30,6 +31,12 @@ const BACKEND_URL = (import.meta.env.VITE_BACKEND_URL ?? '').replace(/\/+$/, '')
 // need a backend: it talks to Supabase. So VITE_USE_MOCK=false without VITE_BACKEND_URL keeps the sample data.)
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false' || !BACKEND_URL
 const API_BASE = `${BACKEND_URL}/api/v1`
+
+// The recognition server (P7b). Only recognize() uses it, and only with real sign-in on. Empty = colour matcher as before.
+const RECOGNITION_URL = (import.meta.env.VITE_RECOGNITION_URL ?? '').trim().replace(/\/+$/, '')
+const USE_RECOGNITION_SERVER = REAL_AUTH && !!RECOGNITION_URL
+const RECOGNITION_TIMEOUT = 30_000
+const recognitionRunning = new WeakMap<Blob, Promise<RecognizeResult>>()
 
 const MAX_PHOTO_SIDE = 1024
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024
@@ -115,6 +122,47 @@ function query(params: Record<string, string | number | undefined>): string {
   return s ? `?${s}` : ''
 }
 
+// The sign-in token may only travel to this site itself (a path such as /recognition), over https, or inside this computer.
+function isSafeForToken(address: string): boolean {
+  try {
+    const url = new URL(address, window.location.origin)
+    return url.origin === window.location.origin || url.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(url.hostname)
+  } catch {
+    return false
+  }
+}
+
+// Asks the recognition server. Every failure is an error for the screen: it never falls back to the colour matcher.
+async function recognizeOnServer(photo: Blob): Promise<RecognizeResult> {
+  if (!isSafeForToken(RECOGNITION_URL)) throw new ApiError('server_error', 'VITE_RECOGNITION_URL is not a safe address')
+  const form = new FormData()
+  form.append('photo', await resizePhoto(photo), 'photo.jpg')
+  const session = await supabase?.auth.getSession() // renews the token when it has run out
+  const token = session?.data.session?.access_token
+  if (!token) throw new ApiError('unauthorized', 'Not signed in', 401)
+
+  const stop = new AbortController()
+  const timer = setTimeout(() => stop.abort(), RECOGNITION_TIMEOUT)
+  try {
+    const res = await fetch(`${RECOGNITION_URL}/api/v1/recognize`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+      credentials: 'omit',
+      redirect: 'error', // never carry the token on to another address
+      signal: stop.signal,
+    })
+    if (!res.ok) throw await toApiError(res)
+    const result = (await res.json()) as RecognizeResult
+    if (!['ok', 'no_model', 'not_found'].includes(result?.status)) throw new ApiError('server_error', 'Unexpected answer')
+    return result
+  } catch (e) {
+    throw e instanceof ApiError ? e : new ApiError('server_error', 'Could not reach the recognition server')
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 // Real mode only: shrink the photo to 1024px (longest side) JPEG before upload.
 async function resizePhoto(photo: Blob): Promise<Blob> {
   let bitmap: ImageBitmap
@@ -188,6 +236,12 @@ export async function recognize(
   photo: Blob | File,
   opts: { mockFail?: boolean; subject?: string } = {},
 ): Promise<RecognizeResult> {
+  if (USE_RECOGNITION_SERVER) {
+    // One request per photo, even if the screen asks twice at once (React does that in development).
+    const running = recognitionRunning.get(photo) ?? recognizeOnServer(photo).finally(() => recognitionRunning.delete(photo))
+    recognitionRunning.set(photo, running)
+    return running
+  }
   if (USE_MOCK) {
     if (opts.mockFail) {
       return mock({

@@ -10,7 +10,7 @@ const steps = ['Recognising the diagram', 'Fetching the 3D model', 'Preparing th
 const progress = [8, 38, 70, 100]
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
-type Status = 'working' | 'not_found' | 'error'
+type Status = 'working' | 'no_model' | 'not_found' | 'error'
 
 export default function Fetching() {
   const navigate = useNavigate()
@@ -32,6 +32,11 @@ export default function Fetching() {
       try {
         const [res] = await Promise.all([recognize(photo, { mockFail, subject }), wait(900)])
         if (!alive) return
+        if (res.status === 'no_model') {
+          setLabel(res.figure ? `${res.label}, ${res.figure}` : res.label)
+          setStatus('no_model')
+          return
+        }
         if (res.status !== 'ok') {
           setStatus('not_found')
           return
@@ -63,11 +68,13 @@ export default function Fetching() {
       <StudentShell tone="dark">
         <div className="fetch fetch-fail">
           <div className="fetch-icon fail">
-            <SearchOffIcon size={56} color="#F59E0B" />
+            {status === 'no_model' ? <CheckIcon size={56} color="#F59E0B" /> : <SearchOffIcon size={56} color="#F59E0B" />}
           </div>
-          <h1>{status === 'not_found' ? 'Diagram not found' : 'Something went wrong'}</h1>
+          <h1>{status === 'no_model' ? label : status === 'not_found' ? 'Diagram not found' : 'Something went wrong'}</h1>
           <p className="fetch-sub">
-            {status === 'not_found'
+            {status === 'no_model'
+              ? 'We know this diagram, but its 3D model is not ready yet'
+              : status === 'not_found'
               ? 'We could not match this picture to a diagram in our database. Fit one diagram inside the box and try again.'
               : 'We could not reach the server. Check your connection and try again.'}
           </p>
